@@ -128,14 +128,22 @@ void setup()
                  <button onclick="takePicture()">Take Picture</button>
 
                  <script>
-                     function takePicture()
+                     async function takePicture()
                      {
-                         alert("Button clicked!");
+                         const response = await fetch("/flash");
+                         const message = await response.text();
                      }
                  </script>
              </body>
              </html>
          )rawliteral");
+    });
+
+    server.on("/flash", HTTP_GET, []
+    {
+    	server.send(200, "text/plain", "flashing");
+     	flash();
+
     });
 
     localAddress = WiFi.localIP();
