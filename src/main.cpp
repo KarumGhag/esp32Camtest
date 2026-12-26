@@ -1,9 +1,17 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include "IPAddress.h"
+#include "WiFiServer.h"
 #include "WiFiType.h"
+#include "http_parser.h"
 #include "secret.h"
 #include "esp_camera.h"
+#include <WebServer.h>
+
+const int flashPin = 4;
+
+void flash();
+
 
 
 #define PWDN_GPIO_NUM     32
@@ -67,9 +75,7 @@ bool initialiseCamera()
         return false;
     }
 
-    digitalWrite(4, HIGH);
-    delay(500);
-    digitalWrite(4, LOW);
+    flash();
     Serial.println("Camera on");
     return true;
 }
@@ -77,12 +83,26 @@ bool initialiseCamera()
 
 IPAddress localAddress;
 
+
+
+void flash()
+{
+    digitalWrite(flashPin, HIGH);
+    delay(500);
+    digitalWrite(4, LOW);
+}
+
+
+//port
+WebServer server(80);
+
 void setup()
 {
 	Serial.begin(115200);
-    pinMode(4, OUTPUT);
-    WiFi.begin(WIFI_NAME, WIFI_PASSWORD);
+    pinMode(flashPin, OUTPUT);
 
+
+    WiFi.begin(WIFI_NAME, WIFI_PASSWORD);
     while(WiFi.status() != WL_CONNECTED)
     {
     	delay(500);
@@ -91,12 +111,42 @@ void setup()
 
     Serial.println("connected to wifi");
 
+
+
+    server.on("/", HTTP_GET, []()
+    {
+    	server.send(200, "text/html", R"rawliteral(
+             <!DOCTYPE html>
+             <html>
+             <head>
+                 <title>ESP32 Camera</title>
+             </head>
+
+             <body>
+                 <h1>ESP32 Camera</h1>
+
+                 <button onclick="takePicture()">Take Picture</button>
+
+                 <script>
+                     function takePicture()
+                     {
+                         alert("Button clicked!");
+                     }
+                 </script>
+             </body>
+             </html>
+         )rawliteral");
+    });
+
     localAddress = WiFi.localIP();
     Serial.printf("Local address: %s\n", localAddress.toString().c_str());
+
+    server.begin();
 
     initialiseCamera();
 }
 
 void loop()
 {
+	server.handleClient();
 }
