@@ -13,7 +13,7 @@ const int flashPin = 4;
 void flash();
 
 
-
+// maps all the gpio pins
 #define PWDN_GPIO_NUM     32
 #define RESET_GPIO_NUM    -1
 #define XCLK_GPIO_NUM      0
@@ -32,7 +32,7 @@ void flash();
 #define HREF_GPIO_NUM     23
 #define PCLK_GPIO_NUM     22
 
-
+// maps pins to camera config
 bool initialiseCamera()
 {
     camera_config_t config;
@@ -81,9 +81,6 @@ bool initialiseCamera()
 }
 
 
-IPAddress localAddress;
-
-
 
 void flash()
 {
@@ -92,8 +89,10 @@ void flash()
     digitalWrite(4, LOW);
 }
 
+// address the esp32 uses
+IPAddress localAddress;
 
-//port
+// inits webserver and defines port
 WebServer server(80);
 
 void setup()
@@ -112,7 +111,7 @@ void setup()
     Serial.println("connected to wifi");
 
 
-
+    // when the webserver is opened return this
     server.on("/", HTTP_GET, []()
     {
     	server.send(200, "text/html", R"rawliteral(
@@ -139,6 +138,7 @@ void setup()
          )rawliteral");
     });
 
+    // when a request is sent to flash do this
     server.on("/flash", HTTP_GET, []
     {
     	server.send(200, "text/plain", "flashing");
