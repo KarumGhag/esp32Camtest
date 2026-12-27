@@ -1,20 +1,17 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include "AsyncWebSocket.h"
 #include "IPAddress.h"
-#include "WiFiServer.h"
-#include "WiFiType.h"
-#include "esp32-hal-gpio.h"
-#include "esp32-hal.h"
-#include "http_parser.h"
 #include "secret.h"
 #include "esp_camera.h"
-#include <WebServer.h>
-#include <sys/_types.h>
+#include <ESPAsyncWebServer.h>
+#include <esp_littlefs.h>
 
 const int flashPin = 4;
 
 void Flash();
 void CaptureCamera();
+void FlashHTML();
 
 
 // maps all the gpio pins
@@ -93,11 +90,18 @@ void Flash()
     digitalWrite(flashPin, LOW);
 }
 
+void FlashHTML()
+{
+	File file;
+}
+
 // address the esp32 uses
 IPAddress localAddress;
 
 // inits webserver and defines port
-WebServer server(80);
+AsyncWebServer server(80);
+AsyncWebSocket ws("/ws");
+AsyncEventSource events("/events");
 
 void setup()
 {
@@ -115,113 +119,22 @@ void setup()
     Serial.println("connected to wifi");
     WiFi.setSleep(false);
 
-    // when the webserver is opened return this
-    server.on("/", HTTP_GET, []()
-    {
-    	Serial.println("connection requested");
-    	server.send(200, "text/html", R"rawliteral(
-             <!DOCTYPE html>
-             <html>
-             <head>
-                 <title>ESP32 Camera</title>
-             </head>
-
-             <body>
-                 <h1>ESP32 Camera</h1>
-
-                 <button onclick="flash()">Flash</button>
-                 <button onclick="capture()">Capture</button>
-
-                 <img id="capture" width="640" style="border: 2px solid red;">
-
-                 <script>
-                 	const imgElement = document.getElementById("capture");
-
-                     async function flash()
-                     {
-                         const response = await fetch("/flash");
-                     }
-
-
-                     let imageURL;
-                     async function capture()
-                     {
-                         const response = await fetch("/capture");
-                         const image = await response.blob();
-
-                         if (imageURL)
-                         {
-                             URL.revokeObjectURL(imageURL);
-                         }
-
-                         imageURL = URL.createObjectURL(image);
-                         imgElement.src = imageURL;
-                     }
-                 </script>
-             </body>
-             </html>
-         )rawliteral");
-    });
-
-    // when a request is sent to flash do this
-    server.on("/flash", HTTP_GET, []()
-    {
-    	server.send(200, "text/plain", "flashing");
-     	Flash();
-
-    });
-
-    server.on("/capture", HTTP_GET, []()
-    {
-    	Serial.println("capture");
-    	CaptureCamera();
-    });
 
     localAddress = WiFi.localIP();
-    Serial.printf("Local address: %s\n", localAddress.toString().c_str());
+    Serial.printf("Local address: http://%s\n", localAddress.toString().c_str());
 
-    server.begin();
+    server.on("/", HTTP_GET, [](AsyncWebServerRequest *request)
+    {
+    	request->send(200, "text/html");
+    });
 
     initialiseCamera();
 }
 
 void loop()
 {
-	server.handleClient();
 }
 
 void CaptureCamera()
 {
-	unsigned long startTime = millis();
-	unsigned long time = millis();
-
-	// camera_fb_t is a premade struct, it gives data about where the buffer is and how big it is and some more
-	// this frame is already somewhere on the esp32 so we make a pointer to get the address of the frame
-	// if we didnt do a pointer then it would duplicate this frame and be really memory inefficent
-	digitalWrite(flashPin, HIGH);
-	delay(100);
-	Serial.printf("getting frame");
-	camera_fb_t *frame = esp_camera_fb_get();
-	Serial.printf("got frame");
-	digitalWrite(flashPin, LOW);
-
-
-	if (!frame)
-	{
-		// log error bc no frame found
-		ESP_LOGE("camera", "failed to get a frame");
-		server.send(200, "text/plain", "failed to get frame");
-		return;
-	}
-
-	Serial.printf("start send");
-	server.setContentLength(frame->len);
-	server.send(200, "image/jpeg", "");
-	server.sendContent((const char*)frame->buf, frame->len);
-	Serial.printf("sent");
-
-
-	// we are done with the frame so we give it back to the stream
-	// if we didnt do this then we would hold onto this frame for too long
-	esp_camera_fb_return(frame);
 }
