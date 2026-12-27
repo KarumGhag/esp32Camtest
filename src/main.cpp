@@ -2,6 +2,8 @@
 #include <WiFi.h>
 #include "AsyncWebSocket.h"
 #include "IPAddress.h"
+#include "esp32-hal.h"
+#include "pgmspace.h"
 #include "secret.h"
 #include "esp_camera.h"
 #include <ESPAsyncWebServer.h>
@@ -13,7 +15,8 @@ const int flashPin = 4;
 void Flash();
 void CaptureCamera();
 void FlashHTML();
-
+void onWsEvent(AsyncWebSocket *srv, AsyncWebSocketClient *client,
+             AwsEventType type, void *arg, uint8_t *data, size_t len);
 
 // maps all the gpio pins
 #define PWDN_GPIO_NUM     32
@@ -98,8 +101,6 @@ void FlashHTML()
 		Serial.println("Little fs failed");
 		return;
 	}
-
-
 }
 
 // address the esp32 uses
@@ -131,7 +132,19 @@ void setup()
     localAddress = WiFi.localIP();
     Serial.printf("Local address: http://%s\n", localAddress.toString().c_str());
 
-    server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
+    server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
+      request->send(LittleFS, "/index.html", "text/html");
+    });
+
+    server.on("/flash", HTTP_GET, [](AsyncWebServerRequest *request)
+    {
+    	Flash();
+    });
+
+    server.serveStatic("/", LittleFS, "/");
+
+    ws.onEvent(onWsEvent);
+    server.addHandler(&ws);
 
     server.begin();
 
@@ -144,4 +157,15 @@ void loop()
 
 void CaptureCamera()
 {
+}
+
+void onWsEvent(AsyncWebSocket *srv, AsyncWebSocketClient *client,
+             AwsEventType type, void *arg, uint8_t *data, size_t len)
+{
+	Serial.println("event happened");
+	if (type == WS_EVT_DATA && (len == 5 && memcmp(data, "flash", 5) == 0))
+	{
+		Serial.println("recieved flash");
+		Flash();
+	}
 }
