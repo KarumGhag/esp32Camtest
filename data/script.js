@@ -3,6 +3,7 @@ const websocket = new WebSocket(`ws://${window.location.hostname}/ws`);
 const flashButton = document.getElementById("flashButton");
 const captureButton = document.getElementById("captureButton");
 const captureImage = document.getElementById("captureImage");
+const downloadLink = document.getElementById("downloadLink");
 
 websocket.addEventListener("open", () => {
     console.log("Connected to ESP32");
@@ -20,6 +21,7 @@ websocket.addEventListener("message", (event) => {
 
 	imageSrc = URL.createObjectURL(event.data);
 	captureImage.src = imageSrc;
+	downloadLink.href = imageSrc;
 });
 
 

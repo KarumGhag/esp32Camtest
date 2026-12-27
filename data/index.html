@@ -2,8 +2,39 @@
 <html>
 	<style>
 
-		#camera {
-			border: red 2px solid;
+		#captureImage {
+			border: royalblue 2px solid;
+		}
+
+		#Content {
+			display: flex;
+			justify-content: center;
+			align-items: center;
+		}
+
+		#Buttons {
+			padding-top: 10px;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+		}
+
+		button {
+		  width: 200px;
+		  max-width: 200px;
+		  background-color: royalblue;
+		  border: solid;
+		  color: white;
+		  padding: 15px 32px;
+		  text-align: center;
+		  font-size: 32px;
+		  cursor: pointer;
+		}
+
+		h1 {
+			display: flex;
+			justify-content: center;
+			align-self: center;
 		}
 
 	</style>
@@ -12,8 +43,14 @@
 	</head>
 	<body>
 		<h1>Camera feed</h1>
-		<img id="captureImage" width="480" height="640">
-		<button id="flashButton">Flash</button>
-		<button id="captureButton">Capture</button>
+		<div id="Content">
+			<img id="captureImage" width="720" height="1280">
+
+		</div>
+		<div id="Buttons">
+			<button id="flashButton"> Flash </button>
+			<button id="captureButton">Capture</button>
+			<a id="downloadLink" download="capture.jpg"><button id="downloadButton">Download</button></a>
+		</div>
 	</body>
 </html>

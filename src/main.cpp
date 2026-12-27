@@ -7,6 +7,7 @@
 #include "pgmspace.h"
 #include "secret.h"
 #include "esp_camera.h"
+#include "sensor.h"
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
 #include <FS.h>
@@ -69,10 +70,10 @@ bool initialiseCamera()
     config.xclk_freq_hz = 20000000;
     config.pixel_format = PIXFORMAT_JPEG;
 
-    config.frame_size = FRAMESIZE_SVGA;
+    config.frame_size = FRAMESIZE_HD;
     config.jpeg_quality = 12;
 
-    config.fb_count = 2;
+    config.fb_count = 3;
     config.grab_mode = CAMERA_GRAB_LATEST;
 
     esp_err_t result = esp_camera_init(&config);
@@ -156,6 +157,7 @@ void setup()
 
 void loop()
 {
+
 }
 
 bool isSendingBinary = false;
@@ -165,8 +167,7 @@ void CaptureCamera()
 	if (isSendingBinary) return;
 	isSendingBinary = true;
 
-	digitalWrite(4, HIGH);
-	delay(1);
+	delay(500);
 	camera_fb_t *frame = esp_camera_fb_get();
 	digitalWrite(4, LOW);
 
@@ -199,6 +200,7 @@ void onWsEvent(AsyncWebSocket *srv, AsyncWebSocketClient *client,
 
 		if (len == 7 && memcmp(data, "capture", 7) == 0)
 		{
+			digitalWrite(4, HIGH);
 			Serial.println("recieved capture");
 			CaptureCamera();
 		}
