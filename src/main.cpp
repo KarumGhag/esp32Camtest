@@ -5,7 +5,8 @@
 #include "secret.h"
 #include "esp_camera.h"
 #include <ESPAsyncWebServer.h>
-#include <esp_littlefs.h>
+#include <LittleFS.h>
+#include <FS.h>
 
 const int flashPin = 4;
 
@@ -92,7 +93,13 @@ void Flash()
 
 void FlashHTML()
 {
-	File file;
+	if (!LittleFS.begin(false))
+	{
+		Serial.println("Little fs failed");
+		return;
+	}
+
+
 }
 
 // address the esp32 uses
@@ -119,14 +126,14 @@ void setup()
     Serial.println("connected to wifi");
     WiFi.setSleep(false);
 
+    FlashHTML();
 
     localAddress = WiFi.localIP();
     Serial.printf("Local address: http://%s\n", localAddress.toString().c_str());
 
-    server.on("/", HTTP_GET, [](AsyncWebServerRequest *request)
-    {
-    	request->send(200, "text/html");
-    });
+    server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
+
+    server.begin();
 
     initialiseCamera();
 }
