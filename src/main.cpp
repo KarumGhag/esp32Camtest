@@ -155,17 +155,45 @@ void loop()
 {
 }
 
+bool isSendingBinary = false;
+
 void CaptureCamera()
 {
+	if (isSendingBinary) return;
+	isSendingBinary = true;
+
+	camera_fb_t *frame = esp_camera_fb_get();
+
+	if (!frame)
+	{
+		ESP_LOGE("camera", "frame failed");
+		return;
+	}
+
+	ws.binaryAll(frame->buf, frame->len);
+
+	esp_camera_fb_return(frame);
+
+	isSendingBinary = false;
 }
 
 void onWsEvent(AsyncWebSocket *srv, AsyncWebSocketClient *client,
              AwsEventType type, void *arg, uint8_t *data, size_t len)
 {
 	Serial.println("event happened");
-	if (type == WS_EVT_DATA && (len == 5 && memcmp(data, "flash", 5) == 0))
+	if (type == WS_EVT_DATA)
 	{
-		Serial.println("recieved flash");
-		Flash();
+		if (len == 5 && memcmp(data, "flash", 5) == 0)
+		{
+			Serial.println("recieved flash");
+			Flash();
+		}
+
+		if (len == 7 && memcmp(data, "capture", 7) == 0)
+		{
+			Serial.println("recieved capture");
+			CaptureCamera();
+		}
 	}
+
 }
