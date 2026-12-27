@@ -2,6 +2,7 @@
 #include <WiFi.h>
 #include "AsyncWebSocket.h"
 #include "IPAddress.h"
+#include "esp32-hal-gpio.h"
 #include "esp32-hal.h"
 #include "pgmspace.h"
 #include "secret.h"
@@ -70,7 +71,9 @@ bool initialiseCamera()
 
     config.frame_size = FRAMESIZE_SVGA;
     config.jpeg_quality = 12;
-    config.fb_count = 1;
+
+    config.fb_count = 2;
+    config.grab_mode = CAMERA_GRAB_LATEST;
 
     esp_err_t result = esp_camera_init(&config);
 
@@ -162,11 +165,16 @@ void CaptureCamera()
 	if (isSendingBinary) return;
 	isSendingBinary = true;
 
+	digitalWrite(4, HIGH);
+	delay(1);
 	camera_fb_t *frame = esp_camera_fb_get();
+	digitalWrite(4, LOW);
+
 
 	if (!frame)
 	{
 		ESP_LOGE("camera", "frame failed");
+		isSendingBinary = false;
 		return;
 	}
 
